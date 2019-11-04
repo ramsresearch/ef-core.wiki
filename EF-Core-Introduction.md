@@ -158,7 +158,7 @@ private static void CreateStudent()
         context.SaveChanges();
     }
 }
-``
+```
 In this example we see that we have the CreateCourse and CreateStudent methods which, by their own, instantiate their own Data Context, use it, and save changes. However, both operations occur within the context of an ambient transaction.
 
 
