@@ -29,6 +29,33 @@ dotnet ef database update
 }
 ```
 
+## Configuring Connection String in Startup
+
+```
+public void ConfigureServices(IServiceCollection services)
+{
+    services.AddDbContext<BloggingContext>(options =>
+        options.UseSqlServer(Configuration.GetConnectionString("BloggingDatabase")));
+}
+```
+
+### Logging Queries to Console
+
+* Add package Microsoft.Extensions.Logging.Console
+* Configure Logging in Context
+
+```
+public static readonly ILoggerFactory MyLoggerFactory
+    = LoggerFactory.Create(builder => { builder.AddConsole(); });
+
+protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    => optionsBuilder
+        .UseLoggerFactory(MyLoggerFactory) // Warning: Do not create a new ILoggerFactory instance each time
+        .UseSqlServer(
+            @"Server=(localdb)\mssqllocaldb;Database=EFLogging;Trusted_Connection=True;ConnectRetryCount=0");
+
+```
+
 
 
 
