@@ -56,6 +56,110 @@ protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 
 ```
 
+## Connection Resiliency
+* Connection resiliency automatically retries failed database commands
+* This feature can be useed with any database by supplying an "Execution Strategy"
+* Stragety encaptuates logic to detect and retry failed commands
+
+### Configure SQL Server Connection Resiliency
+
+#### using Context - OnConfiguring
+
+```
+protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+{
+    optionsBuilder
+        .UseSqlServer(
+            @"Server=(localdb)\mssqllocaldb;Database=EFMiscellanous.ConnectionResiliency;Trusted_Connection=True;ConnectRetryCount=0",
+            options => options.EnableRetryOnFailure());
+}
+```
+
+#### Using ASP.NET Core Startup
+
+```
+public void ConfigureServices(IServiceCollection services)
+{
+    services.AddDbContext<PicnicContext>(
+        options => options.UseSqlServer(
+            "<connection string>",
+            providerOptions => providerOptions.EnableRetryOnFailure()));
+}
+```
+
+* you can also use custom execution stragety
+
+## Execution Strategy and transactions
+
+* connection strategy should be able to try each operation in the retry block when it fails(each query and call to savechanges)
+* However code initiated transactions using BeginTransaction() are not individually retryable so execution strategy will throw runtime error with code initiated transaction. 
+
+* solution to the above issue is 'manually invoke execution stragety
+
+```
+using (var db = new BloggingContext())
+{
+    var strategy = db.Database.CreateExecutionStrategy();
+
+    strategy.Execute(() =>
+    {
+        using (var context = new BloggingContext())
+        {
+            using (var transaction = context.Database.BeginTransaction())
+            {
+                context.Blogs.Add(new Blog {Url = "http://blogs.msdn.com/dotnet"});
+                context.SaveChanges();
+
+                context.Blogs.Add(new Blog {Url = "http://blogs.msdn.com/visualstudio"});
+                context.SaveChanges();
+
+                transaction.Commit();
+            }
+        }
+    });
+}
+```
+
+# Ambient Transaction
+
+* An ambient transaction is one that works at the thread level. Thus, all operations that occur in that context will be part of the transaction
+
+```
+static void Main(string[] args)
+{
+    using (var scope = new TransactionScope())
+    {
+        CreateStudent();
+        CreateCourse();
+        // Uncomment the following line if you want to
+        // have the previous operations persisted in the Database
+        //scope.Complete();
+    }
+}
+ 
+private static void CreateCourse()
+{
+    using (var context = new ApplicationDbContext())
+    {
+        var course = new Course();
+        course.Name = "Programming I";
+        context.Add(course);
+        context.SaveChanges();
+    }
+}
+ 
+private static void CreateStudent()
+{
+    using (var context = new ApplicationDbContext())
+    {
+        var student1 = new Student();
+        student1.Name = "Transaction Scope";
+        context.Add(student1);
+        context.SaveChanges();
+    }
+}
+``
+In this example we see that we have the CreateCourse and CreateStudent methods which, by their own, instantiate their own Data Context, use it, and save changes. However, both operations occur within the context of an ambient transaction.
 
 
 
