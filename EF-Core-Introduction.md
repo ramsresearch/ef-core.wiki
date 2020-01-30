@@ -1,8 +1,6 @@
 ## What is EF Core?
 * lightweight, extensible and cross platform ORM
-* data access is performed using **Model**
-* Model consists of **entity** classes and **context**
-* context is a session with the database
+* With EF Core, data access is performed using a **model**. A model is made up of **entity classes and a context object** that represents **a session** with the database, allowing you to query and save data
 
 * EF core is a .NET Standard 2.1 library so .NET standard 2.1 support is required to install EF Core
 
