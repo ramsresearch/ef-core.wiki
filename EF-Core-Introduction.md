@@ -4,6 +4,8 @@
 
 * EF core is a .NET Standard 2.1 library so .NET standard 2.1 support is required to install EF Core
 
+* You can create Model from **existing database** (**hand code** model to match tables), or use dotnet ef tool to **reverse engineer ** model from databse(with some limitations) or **use EF Migrations to create new database** from your model
+
 
 ## Install EF Core
 ```
